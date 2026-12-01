@@ -418,12 +418,19 @@ app.post("/api/v1/requests", requireDatabase, authenticate, allowRoles("customer
 app.get("/api/v1/requests/mine", requireDatabase, authenticate, allowRoles("customer"), async (req, res, next) => {
   try {
     const result = await pool.query(
-      `SELECT r.public_id, r.request_type, r.category, r.details, r.city, r.area, r.status, r.created_at,
-              p.public_id AS provider_id, p.full_name AS provider_name, p.business_name AS provider_business
-       FROM service_requests r
-       LEFT JOIN users p ON p.id = r.provider_user_id
-       WHERE r.requester_user_id = $1
-       ORDER BY r.created_at DESC LIMIT 50`,
+      `SELECT * FROM (
+         SELECT r.public_id, r.request_type, r.category, r.details, r.city, r.area, r.status, r.created_at,
+                p.public_id AS provider_id, p.full_name AS provider_name, p.business_name AS provider_business
+         FROM service_requests r
+         LEFT JOIN users p ON p.id = r.provider_user_id
+         WHERE r.requester_user_id = $1
+         UNION ALL
+         SELECT g.public_id, g.request_type, g.category, g.details, g.city, g.area, g.status, g.created_at,
+                NULL::text AS provider_id, NULL::text AS provider_name, NULL::text AS provider_business
+         FROM guest_requests g
+         WHERE g.customer_user_id = $1
+       ) AS customer_requests
+       ORDER BY created_at DESC LIMIT 50`,
       [req.auth.userId]
     );
     return res.json({ requests: result.rows });
