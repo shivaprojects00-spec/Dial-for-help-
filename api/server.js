@@ -649,14 +649,15 @@ app.post("/api/v1/admin/providers", requireDatabase, authenticate, allowRoles("a
 });
 
 
-const chatLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 30, standardHeaders: "draft-7", legacyHeaders: false });
+const chatHistoryLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 35, standardHeaders: "draft-7", legacyHeaders: false, message: { error: "Too many chat history checks. Please wait and try again." } });
+const chatSendLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 12, standardHeaders: "draft-7", legacyHeaders: false, message: { error: "Too many chat messages. Please wait and try again." } });
 const chatMessageSchema = z.object({
   requestId: z.string().trim().min(5).max(30),
   phone: z.string().trim().min(8).max(20),
   message: z.string().trim().min(1).max(2000).optional()
 });
 
-app.post("/api/v1/public-requests/chat/history", chatLimiter, requireDatabase, async (req, res, next) => {
+app.post("/api/v1/public-requests/chat/history", chatHistoryLimiter, requireDatabase, async (req, res, next) => {
   const parsed = chatMessageSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: "Enter a valid request ID and phone number." });
   try {
@@ -673,7 +674,7 @@ app.post("/api/v1/public-requests/chat/history", chatLimiter, requireDatabase, a
   } catch (error) { return next(error); }
 });
 
-app.post("/api/v1/public-requests/chat/send", chatLimiter, requireDatabase, async (req, res, next) => {
+app.post("/api/v1/public-requests/chat/send", chatSendLimiter, requireDatabase, async (req, res, next) => {
   const parsed = chatMessageSchema.extend({ message: z.string().trim().min(1).max(2000) }).safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ error: "Write a message (maximum 2000 characters)." });
   try {
