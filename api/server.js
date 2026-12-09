@@ -278,7 +278,7 @@ app.post("/api/v1/contact", contactLimiter, async (req, res) => {
         to: "shivaprojects00@gmail.com",
         replyTo: { name, address: email },
         subject: "[Dial for Help] " + subject,
-        text: "New website contact message\\n\\nName: " + name + "\\nCustomer email: " + email + "\\nSubject: " + subject + "\\n\\nMessage:\\n" + message
+        text: "New website contact message\n\nName: " + name + "\nCustomer email: " + email + "\nSubject: " + subject + "\n\nMessage:\n" + message
       });
       return res.status(201).json({ message: "Message sent successfully. Our team will contact you soon." });
     } catch (error) {
