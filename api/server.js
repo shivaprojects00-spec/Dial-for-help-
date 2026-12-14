@@ -229,10 +229,15 @@ async function initializeDatabase() {
 }
 
 app.get("/health", async (req, res) => {
-  if (!pool) return res.status(200).json({ status: "ok", database: "not_configured" });
+  if (!pool) {
+    return res.status(503).json({ status: "starting", database: "not_configured" });
+  }
+  if (!dbReady) {
+    return res.status(503).json({ status: "starting", database: "initializing" });
+  }
   try {
     await pool.query("SELECT 1");
-    return res.status(200).json({ status: "ok", database: dbReady ? "connected" : "initializing" });
+    return res.status(200).json({ status: "ok", database: "connected" });
   } catch {
     return res.status(503).json({ status: "starting", database: "unavailable" });
   }
