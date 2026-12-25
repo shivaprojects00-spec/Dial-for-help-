@@ -285,7 +285,8 @@ app.post("/api/v1/contact", contactLimiter, async (req, res) => {
         subject: "[Dial for Help] " + subject,
         text: "New website contact message\n\nName: " + name + "\nCustomer email: " + email + "\nSubject: " + subject + "\n\nMessage:\n" + message
       });
-      return res.status(201).json({ message: "Message sent successfully. Our team will contact you soon." });
+      if (saved) return res.status(201).json({ message: "Message received and saved. Our team will contact you soon." });
+      return res.status(202).json({ message: "Email delivery was accepted, but the message could not be saved to the admin inbox. Please contact our team again if you do not receive a reply." });
     } catch (error) {
       console.error("Contact email delivery failed:", error.message);
       if (saved) return res.status(201).json({ message: "Message received and saved. Email notification is delayed; our team can still read it in the admin panel." });
